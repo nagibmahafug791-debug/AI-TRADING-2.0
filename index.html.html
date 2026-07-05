@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algo Trading Bot Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#060d1a;font-family:'Segoe UI',sans-serif;color:#e0eaff;padding:16px;}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.logo{font-size:18px;font-weight:700;color:#00e5ff;letter-spacing:2px;}
+.bot-status{display:flex;align-items:center;gap:8px;font-size:13px;}
+.dot{width:10px;height:10px;border-radius:50%;background:#00ff88;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.8);}}
+.dot.off{background:#ff4466;animation:none;}
+.toggle-wrap{display:flex;align-items:center;gap:10px;}
+.toggle{position:relative;width:52px;height:28px;cursor:pointer;}
+.toggle input{display:none;}
+.slider{position:absolute;inset:0;background:#1a2a40;border-radius:28px;transition:0.3s;}
+.slider:before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:#556;border-radius:50%;transition:0.3s;}
+input:checked + .slider{background:#00cc88;}
+input:checked + .slider:before{transform:translateX(24px);background:#fff;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.stat{background:#0d1b2e;border:1px solid rgba(0,229,255,0.12);border-radius:12px;padding:12px 14px;}
+.stat-label{font-size:11px;color:#6688aa;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.stat-val{font-size:20px;font-weight:700;font-family:monospace;}
+.green{color:#00ff88;} .red{color:#ff4466;} .cyan{color:#00e5ff;} .yellow{color:#ffcc00;}
+.main-grid{display:grid;grid-template-columns:1fr 280px;gap:12px;margin-bottom:12px;}
+.chart-card{background:#0d1b2e;border:1px solid rgba(0,229,255,0.1);border-radius:14px;padding:14px;}
+.card-title{font-size:12px;color:#6688aa;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.pair-badge{background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.25);border-radius:8px;padding:4px 10px;font-size:12px;color:#00e5ff;font-weight:700;}
+.side-col{display:flex;flex-direction:column;gap:12px;}
+.side-card{background:#0d1b2e;border:1px solid rgba(0,229,255,0.1);border-radius:14px;padding:14px;}
+.strategy-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.strategy-label{font-size:12px;color:#6688aa;}
+.strategy-val{font-size:13px;color:#e0eaff;font-weight:600;}
+.strat-select{background:#0a1525;border:1px solid rgba(0,229,255,0.2);border-radius:8px;padding:6px 10px;color:#00e5ff;font-size:12px;font-weight:700;outline:none;width:100%;margin-bottom:10px;}
+.signal-list{display:flex;flex-direction:column;gap:6px;}
+.signal-row{display:flex;align-items:center;justify-content:space-between;background:#091422;border-radius:8px;padding:8px 10px;border-left:3px solid transparent;}
+.signal-row.buy{border-left-color:#00ff88;}
+.signal-row.sell{border-left-color:#ff4466;}
+.signal-pair{font-size:13px;font-weight:700;color:#e0eaff;}
+.signal-type{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:1px;}
+.signal-type.buy{background:rgba(0,255,136,0.12);color:#00ff88;}
+.signal-type.sell{background:rgba(255,68,102,0.12);color:#ff4466;}
+.signal-price{font-size:12px;color:#6688aa;font-family:monospace;}
+.trade-log{background:#0d1b2e;border:1px solid rgba(0,229,255,0.1);border-radius:14px;padding:14px;}
+.log-table{width:100%;border-collapse:collapse;font-size:12px;}
+.log-table th{color:#6688aa;font-weight:500;padding:6px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.05);}
+.log-table td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.03);}
+.badge-buy{background:rgba(0,255,136,0.1);color:#00ff88;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;}
+.badge-sell{background:rgba(255,68,102,0.1);color:#ff4466;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;}
+.profit-pos{color:#00ff88;}
+.profit-neg{color:#ff4466;}
+.rsi-bar-wrap{margin-top:8px;}
+.rsi-track{background:#0a1525;border-radius:6px;height:8px;position:relative;overflow:visible;margin:4px 0 2px;}
+.rsi-fill{height:100%;border-radius:6px;background:#00e5ff;transition:width 1s;}
+.rsi-zones{display:flex;justify-content:space-between;font-size:10px;color:#334;margin-top:2px;}
+.macd-row{display:flex;justify-content:space-between;margin-top:8px;}
+.macd-item{text-align:center;}
+.macd-item .val{font-size:15px;font-weight:700;font-family:monospace;}
+.macd-item .lbl{font-size:10px;color:#6688aa;letter-spacing:1px;text-transform:uppercase;}
+.run-btn{width:100%;background:linear-gradient(135deg,#0066aa,#00aaee);border:none;border-radius:10px;padding:11px;color:#fff;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;margin-top:10px;transition:opacity 0.2s;}
+.run-btn:hover{opacity:0.85;}
+.run-btn.stop{background:linear-gradient(135deg,#881122,#cc2244);}
+@media (max-width:800px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .main-grid{grid-template-columns:1fr;}
+}
+
+/* ===== Auth Page ===== */
+#authPage{max-width:400px;margin:0 auto;padding:20px 0 40px;}
+.auth-logo-wrap{text-align:center;margin-bottom:18px;}
+.auth-badge{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;background:radial-gradient(circle at 30% 30%,#00e5ff,#0066aa);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#04101f;box-shadow:0 0 24px rgba(0,229,255,0.35);cursor:pointer;transition:transform 0.2s;}
+.auth-badge:hover{transform:scale(1.06);}
+.auth-badge:active{transform:scale(0.96);}
+.auth-entry-hint{text-align:center;font-size:11px;color:#6688aa;margin-top:-6px;margin-bottom:16px;letter-spacing:0.5px;}
+#authAccessArea{max-height:0;overflow:hidden;transition:max-height 0.4s ease;}
+#authAccessArea.open{max-height:1400px;}
+.auth-brand{font-size:17px;font-weight:800;letter-spacing:2px;color:#00e5ff;}
+.auth-tagline{font-size:11px;color:#6688aa;letter-spacing:1.5px;text-transform:uppercase;margin-top:4px;}
+.auth-mini-stats{display:flex;gap:8px;justify-content:center;margin:14px 0;}
+.auth-pill{background:#0d1b2e;border:1px solid rgba(0,229,255,0.12);border-radius:10px;padding:8px 12px;text-align:center;flex:1;}
+.auth-pill .l{font-size:9px;color:#6688aa;text-transform:uppercase;letter-spacing:0.5px;}
+.auth-pill .v{font-size:14px;font-weight:700;font-family:monospace;margin-top:2px;}
+.auth-balance-card{background:linear-gradient(135deg,#0066aa,#00aaee);border-radius:14px;padding:16px;text-align:center;margin-bottom:16px;}
+.auth-balance-card .lbl{font-size:11px;color:rgba(255,255,255,0.8);letter-spacing:1px;text-transform:uppercase;}
+.auth-balance-card .val{font-size:26px;font-weight:800;color:#fff;font-family:monospace;margin-top:2px;}
+.auth-owner{text-align:center;font-size:13px;font-weight:700;color:#e0eaff;letter-spacing:1px;margin-bottom:16px;}
+.auth-tabs{display:flex;background:#0d1b2e;border-radius:10px;padding:4px;margin-bottom:16px;border:1px solid rgba(0,229,255,0.1);}
+.auth-tab{flex:1;text-align:center;padding:9px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;color:#6688aa;transition:0.2s;}
+.auth-tab.active{background:linear-gradient(135deg,#0066aa,#00aaee);color:#fff;}
+.auth-card{background:#0d1b2e;border:1px solid rgba(0,229,255,0.1);border-radius:14px;padding:18px;}
+.auth-card-title{font-size:12px;color:#6688aa;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;font-weight:700;}
+.auth-field{margin-bottom:12px;}
+.auth-field label{display:block;font-size:11px;color:#6688aa;margin-bottom:5px;}
+.auth-input{width:100%;background:#0a1525;border:1px solid rgba(0,229,255,0.2);border-radius:8px;padding:10px 12px;color:#e0eaff;font-size:13px;outline:none;}
+.auth-input:focus{border-color:#00e5ff;}
+.auth-phone-row{display:flex;gap:6px;}
+.auth-phone-row select{flex:0 0 92px;}
+.auth-check-row{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:#6688aa;margin-bottom:10px;line-height:1.4;}
+.auth-check-row input{margin-top:2px;}
+.auth-check-row a{color:#00e5ff;text-decoration:none;}
+.auth-submit-btn{width:100%;background:linear-gradient(135deg,#0066aa,#00aaee);border:none;border-radius:10px;padding:12px;color:#fff;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:opacity 0.2s;}
+.auth-submit-btn:hover{opacity:0.85;}
+.auth-error{color:#ff4466;font-size:11px;margin:-4px 0 10px;display:none;}
+.auth-success{color:#00ff88;font-size:11px;margin:-4px 0 10px;display:none;}
+.auth-footer{text-align:center;margin-top:18px;}
+.auth-ip{font-size:11px;color:#00ff88;font-family:monospace;margin-bottom:10px;}
+.auth-qr{width:110px;height:110px;background:#fff;border-radius:8px;margin:0 auto;padding:6px;}
+.auth-qr img{width:100%;height:100%;display:block;}
+.auth-hint{font-size:10px;color:#445;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div id="authPage">
+  <div class="auth-logo-wrap">
+    <div class="auth-badge" id="atBadge" onclick="toggleAuthAccess()">AT</div>
+    <div class="auth-brand">ALGO TRADING BOT</div>
+    <div class="auth-tagline">Trading with Nagib Mahafug</div>
+  </div>
+
+  <div class="auth-mini-stats">
+    <div class="auth-pill"><div class="l">ব্যালেন্স</div><div class="v cyan">$4,905.28</div></div>
+    <div class="auth-pill"><div class="l">আজকের লাভ</div><div class="v green">+$227.08</div></div>
+    <div class="auth-pill"><div class="l">Win Rate</div><div class="v yellow">62%</div></div>
+  </div>
+
+  <div class="auth-balance-card">
+    <div class="lbl">মোট আয়</div>
+    <div class="val" id="authTotalEarn">$13,692</div>
+  </div>
+
+  <div class="auth-owner">NAGIB MAHAFUG</div>
+  <div class="auth-entry-hint" id="authEntryHint">👆 লগইন / সাইন আপ করতে উপরের আইকনে ক্লিক করুন</div>
+
+  <div id="authAccessArea">
+  <div class="auth-tabs">
+    <div class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">LOGIN</div>
+    <div class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">SIGN UP</div>
+  </div>
+
+  <!-- LOGIN FORM -->
+  <div class="auth-card" id="loginCard">
+    <div class="auth-card-title">লগইন করুন</div>
+    <form onsubmit="return doLogin(event)">
+      <div class="auth-field">
+        <label>ইমেইল অথবা ফোন নম্বর</label>
+        <input class="auth-input" type="text" id="loginId" placeholder="example@email.com" required>
+      </div>
+      <div class="auth-field">
+        <label>পাসওয়ার্ড</label>
+        <input class="auth-input" type="password" id="loginPass" placeholder="••••••••" required>
+      </div>
+      <div class="auth-error" id="loginError">ইমেইল/ফোন অথবা পাসওয়ার্ড ভুল</div>
+      <button class="auth-submit-btn" type="submit">লগইন করুন</button>
+    </form>
+  </div>
+
+  <!-- SIGNUP FORM -->
+  <div class="auth-card" id="signupCard" style="display:none;">
+    <div class="auth-card-title">Create Account</div>
+    <form onsubmit="return doSignup(event)">
+      <div class="auth-field">
+        <label>পূর্ণ নাম</label>
+        <input class="auth-input" type="text" placeholder="Full name" required>
+      </div>
+      <div class="auth-field">
+        <label>ইমেইল ঠিকানা</label>
+        <input class="auth-input" type="email" placeholder="example@email.com" required>
+      </div>
+      <div class="auth-field">
+        <label>ফোন নম্বর</label>
+        <div class="auth-phone-row">
+          <select class="auth-input">
+            <option>🇧🇩 +880</option>
+            <option>🇮🇳 +91</option>
+            <option>🇵🇰 +92</option>
+            <option>🇱🇰 +94</option>
+            <option>🇳🇵 +977</option>
+            <option>🇲🇲 +95</option>
+            <option>🇺🇸 +1</option>
+            <option>🇨🇦 +1</option>
+            <option>🇬🇧 +44</option>
+            <option>🇦🇺 +61</option>
+            <option>🇳🇿 +64</option>
+            <option>🇦🇪 +971</option>
+            <option>🇸🇦 +966</option>
+            <option>🇰🇼 +965</option>
+            <option>🇧🇭 +973</option>
+            <option>🇴🇲 +968</option>
+            <option>🇶🇦 +974</option>
+          </select>
+          <input class="auth-input" type="tel" placeholder="Phone number" required>
+        </div>
+      </div>
+      <div class="auth-field">
+        <label>পাসওয়ার্ড</label>
+        <input class="auth-input" type="password" placeholder="••••••••" required>
+      </div>
+      <div class="auth-field">
+        <label>পাসওয়ার্ড নিশ্চিত করুন</label>
+        <input class="auth-input" type="password" placeholder="••••••••" required>
+      </div>
+      <div class="auth-field">
+        <label>রেফারেল কোড (ঐচ্ছিক)</label>
+        <input class="auth-input" type="text" placeholder="রেফারেল কোড থাকলে দিন">
+      </div>
+      <div class="auth-check-row">
+        <input type="checkbox" required>
+        <span>আমি <a href="#">Terms &amp; Conditions</a> এবং <a href="#">Privacy Policy</a> মেনে নিচ্ছি</span>
+      </div>
+      <div class="auth-check-row">
+        <input type="checkbox" required>
+        <span>আমার বয়স ১৮ বছরের বেশি এবং আমি স্বেচ্ছায় অ্যাকাউন্ট খুলছি</span>
+      </div>
+      <div class="auth-error" id="signupError">পাসওয়ার্ড মিলছে না</div>
+      <div class="auth-success" id="signupSuccess">অ্যাকাউন্ট তৈরি হয়েছে!</div>
+      <button class="auth-submit-btn" type="submit">অ্যাকাউন্ট খুলুন</button>
+    </form>
+  </div>
+
+  <div class="auth-footer">
+    <div class="auth-ip" id="authIp">Your IP: 103.158.255.249</div>
+    <div class="auth-qr"><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://example.com/ref/nagibmahafug" alt="Referral QR code"></div>
+    <div class="auth-hint">এই QR স্ক্যান করে মোবাইল থেকেও অ্যাকাউন্ট খুলতে পারবেন</div>
+  </div>
+  </div><!-- /authAccessArea -->
+</div>
+
+<div id="dashboardPage" style="display:none;">
+
+<div class="header">
+  <div class="logo">ALGO TRADING BOT</div>
+  <div class="toggle-wrap">
+    <div class="bot-status">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Bot চালু আছে</span>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="botToggle" checked onchange="toggleBot()">
+      <div class="slider"></div>
+    </label>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat">
+    <div class="stat-label">মোট ব্যালেন্স</div>
+    <div class="stat-val cyan" id="balance">$4,820.50</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">আজকের লাভ</div>
+    <div class="stat-val green" id="todayPnl">+$142.30</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">মোট ট্রেড</div>
+    <div class="stat-val yellow" id="totalTrades">38</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Win Rate</div>
+    <div class="stat-val green" id="winRate">68%</div>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="chart-card">
+    <div class="card-title">
+      <span>Live Price Chart</span>
+      <span class="pair-badge" id="activePair">BTC/USDT</span>
+    </div>
+    <div style="position:relative;height:220px;">
+      <canvas id="priceChart" role="img" aria-label="Live BTC/USDT price chart"></canvas>
+    </div>
+  </div>
+
+  <div class="side-col">
+    <div class="side-card">
+      <div class="card-title">Strategy Settings</div>
+      <select class="strat-select" id="stratSelect" onchange="changeStrategy()">
+        <option value="rsi">RSI Strategy</option>
+        <option value="macd">MACD Strategy</option>
+        <option value="bb">Bollinger Bands</option>
+        <option value="ema">EMA Crossover</option>
+      </select>
+      <div class="strategy-row">
+        <span class="strategy-label">Pair</span>
+        <span class="strategy-val" id="pairVal">BTC/USDT</span>
+      </div>
+      <div class="strategy-row">
+        <span class="strategy-label">Timeframe</span>
+        <span class="strategy-val">5 Min</span>
+      </div>
+      <div class="strategy-row">
+        <span class="strategy-label">Trade Size</span>
+        <span class="strategy-val">$50</span>
+      </div>
+      <div class="strategy-row">
+        <span class="strategy-label">Stop Loss</span>
+        <span class="strategy-val red">2%</span>
+      </div>
+      <div class="strategy-row">
+        <span class="strategy-label">Take Profit</span>
+        <span class="strategy-val green">4%</span>
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runBacktest()">Backtest চালাও</button>
+    </div>
+
+    <div class="side-card">
+      <div class="card-title">Indicators</div>
+      <div class="rsi-bar-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">
+          <span style="color:#6688aa;">RSI (14)</span>
+          <span style="color:#ffcc00;font-weight:700;" id="rsiVal">58.4</span>
+        </div>
+        <div class="rsi-track">
+          <div class="rsi-fill" id="rsiFill" style="width:58.4%"></div>
+        </div>
+        <div class="rsi-zones">
+          <span style="color:#ff4466;">Oversold 30</span>
+          <span style="color:#00ff88;">Overbought 70</span>
+        </div>
+      </div>
+      <div class="macd-row">
+        <div class="macd-item">
+          <div class="val green" id="macdVal">+0.0024</div>
+          <div class="lbl">MACD</div>
+        </div>
+        <div class="macd-item">
+          <div class="val cyan" id="signalVal">+0.0018</div>
+          <div class="lbl">Signal</div>
+        </div>
+        <div class="macd-item">
+          <div class="val yellow" id="histVal">+0.0006</div>
+          <div class="lbl">Histogram</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main-grid" style="grid-template-columns:1fr 280px;">
+  <div class="trade-log">
+    <div class="card-title">Trade Log</div>
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>সময়</th>
+          <th>Pair</th>
+          <th>Type</th>
+          <th>Price</th>
+          <th>Amount</th>
+          <th>P/L</th>
+        </tr>
+      </thead>
+      <tbody id="tradeLog"></tbody>
+    </table>
+  </div>
+
+  <div class="side-card">
+    <div class="card-title">Live Signals</div>
+    <div class="signal-list" id="signalList"></div>
+  </div>
+</div>
+
+</div><!-- /dashboardPage -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ===== Auth logic ===== */
+let registeredUsers = [];
+
+function toggleAuthAccess(){
+  const area = document.getElementById('authAccessArea');
+  const hint = document.getElementById('authEntryHint');
+  const opening = !area.classList.contains('open');
+  area.classList.toggle('open');
+  hint.style.display = opening ? 'none' : 'block';
+}
+
+function switchAuthTab(which){
+  document.getElementById('tabLogin').classList.toggle('active', which==='login');
+  document.getElementById('tabSignup').classList.toggle('active', which==='signup');
+  document.getElementById('loginCard').style.display = which==='login' ? 'block' : 'none';
+  document.getElementById('signupCard').style.display = which==='signup' ? 'block' : 'none';
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('signupError').style.display = 'none';
+  document.getElementById('signupSuccess').style.display = 'none';
+}
+
+function enterDashboard(){
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('dashboardPage').style.display = 'block';
+  initDashboard();
+}
+
+function doLogin(e){
+  e.preventDefault();
+  const idVal = document.getElementById('loginId').value.trim().toLowerCase();
+  const passVal = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+
+  const match = registeredUsers.find(u =>
+    (u.email === idVal || u.phone === idVal) && u.password === passVal
+  );
+
+  if(match){
+    errEl.style.display = 'none';
+    enterDashboard();
+  } else {
+    errEl.textContent = registeredUsers.length === 0
+      ? 'কোনো অ্যাকাউন্ট পাওয়া যায়নি — আগে SIGN UP করুন'
+      : 'ইমেইল/ফোন অথবা পাসওয়ার্ড ভুল';
+    errEl.style.display = 'block';
+  }
+  return false;
+}
+
+function doSignup(e){
+  e.preventDefault();
+  const form = e.target;
+  const name = form.querySelector('input[type="text"]').value.trim();
+  const email = form.querySelector('input[type="email"]').value.trim().toLowerCase();
+  const phone = form.querySelector('input[type="tel"]').value.trim();
+  const pass = form.querySelectorAll('input[type="password"]')[0].value;
+  const confirmPass = form.querySelectorAll('input[type="password"]')[1].value;
+  const errEl = document.getElementById('signupError');
+  const okEl = document.getElementById('signupSuccess');
+
+  if(pass !== confirmPass){
+    errEl.textContent = 'পাসওয়ার্ড দুটো মিলছে না';
+    errEl.style.display = 'block';
+    okEl.style.display = 'none';
+    return false;
+  }
+
+  if(registeredUsers.some(u => u.email === email)){
+    errEl.textContent = 'এই ইমেইল দিয়ে আগেই একটা অ্যাকাউন্ট আছে, লগইন করুন';
+    errEl.style.display = 'block';
+    okEl.style.display = 'none';
+    return false;
+  }
+
+  registeredUsers.push({ name, email, phone, password: pass });
+  errEl.style.display = 'none';
+  okEl.textContent = 'অ্যাকাউন্ট তৈরি হয়েছে! এখন এই ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।';
+  okEl.style.display = 'block';
+
+  document.getElementById('loginId').value = email;
+  document.getElementById('loginPass').value = '';
+  form.reset();
+
+  setTimeout(()=> switchAuthTab('login'), 1200);
+  return false;
+}
+
+/* ===== Dashboard logic (starts only after login/signup) ===== */
+let dashboardStarted = false;
+function initDashboard(){
+  if(dashboardStarted) return;
+  dashboardStarted = true;
+
+let botRunning = true;
+let balance = 4820.50;
+let todayPnl = 142.30;
+let totalTrades = 38;
+let wins = 26;
+
+const pairs = ['BTC/USDT','ETH/USDT','BNB/USDT','SOL/USDT'];
+const prices = { 'BTC/USDT': 67420, 'ETH/USDT': 3540, 'BNB/USDT': 612, 'SOL/USDT': 178 };
+
+let priceHistory = [];
+for(let i=0;i<40;i++){
+  priceHistory.push(67000 + Math.random()*1000 - 500);
+}
+let labels = [];
+for(let i=39;i>=0;i--){
+  const d = new Date(Date.now() - i*5*60000);
+  labels.push(d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'));
+}
+
+const ctx = document.getElementById('priceChart').getContext('2d');
+const priceChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'BTC/USDT',
+      data: priceHistory,
+      borderColor: '#00e5ff',
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.3,
+      fill: true,
+      backgroundColor: 'rgba(0,229,255,0.05)'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => '$' + ctx.parsed.y.toFixed(2) }
+    }},
+    scales: {
+      x: { ticks: { color: '#446', maxTicksLimit: 6, font:{size:10} }, grid: { color: 'rgba(255,255,255,0.03)' } },
+      y: { ticks: { color: '#446', font:{size:10}, callback: v => '$'+v.toLocaleString() }, grid: { color: 'rgba(255,255,255,0.05)' } }
+    }
+  }
+});
+
+const tradeTypes = ['BUY','SELL'];
+const logData = [
+  { time:'14:32', pair:'BTC/USDT', type:'BUY',  price:'67,420', amt:'$50', pl:'+$2.10' },
+  { time:'14:18', pair:'ETH/USDT', type:'SELL', price:'3,541',  amt:'$50', pl:'-$1.20' },
+  { time:'13:55', pair:'BNB/USDT', type:'BUY',  price:'612',    amt:'$50', pl:'+$3.40' },
+  { time:'13:40', pair:'SOL/USDT', type:'SELL', price:'178',    amt:'$50', pl:'+$1.80' },
+  { time:'13:22', pair:'BTC/USDT', type:'BUY',  price:'67,110', amt:'$50', pl:'+$4.50' },
+];
+
+function renderLog(data) {
+  const tbody = document.getElementById('tradeLog');
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td style="color:#6688aa">${r.time}</td>
+      <td style="font-weight:600">${r.pair}</td>
+      <td><span class="${r.type==='BUY'?'badge-buy':'badge-sell'}">${r.type}</span></td>
+      <td style="font-family:monospace">$${r.price}</td>
+      <td style="color:#aabbcc">${r.amt}</td>
+      <td class="${r.pl.startsWith('+')?'profit-pos':'profit-neg'}" style="font-weight:700">${r.pl}</td>
+    </tr>`).join('');
+}
+renderLog(logData);
+
+const signalData = [
+  { pair:'BTC/USDT', type:'BUY',  price:'67,420' },
+  { pair:'ETH/USDT', type:'SELL', price:'3,541'  },
+  { pair:'SOL/USDT', type:'BUY',  price:'178.2'  },
+  { pair:'BNB/USDT', type:'BUY',  price:'612.4'  },
+];
+function renderSignals(data){
+  document.getElementById('signalList').innerHTML = data.map(s=>`
+    <div class="signal-row ${s.type.toLowerCase()}">
+      <span class="signal-pair">${s.pair}</span>
+      <span class="signal-type ${s.type.toLowerCase()}">${s.type}</span>
+      <span class="signal-price">$${s.price}</span>
+    </div>`).join('');
+}
+renderSignals(signalData);
+
+function toggleBot(){
+  botRunning = document.getElementById('botToggle').checked;
+  document.getElementById('statusDot').className = 'dot' + (botRunning?'':' off');
+  document.getElementById('statusText').textContent = botRunning ? 'Bot চালু আছে' : 'Bot বন্ধ আছে';
+}
+
+function changeStrategy(){
+  const s = document.getElementById('stratSelect').value;
+  const map = { rsi:'BTC/USDT', macd:'ETH/USDT', bb:'BNB/USDT', ema:'SOL/USDT' };
+  document.getElementById('pairVal').textContent = map[s];
+  document.getElementById('activePair').textContent = map[s];
+}
+
+function runBacktest(){
+  const btn = document.getElementById('runBtn');
+  btn.textContent = 'চলছে...';
+  btn.classList.add('stop');
+  setTimeout(()=>{
+    btn.textContent = 'Backtest চালাও';
+    btn.classList.remove('stop');
+    const gain = (Math.random()*15+5).toFixed(1);
+    alert('Backtest সম্পন্ন!\nমোট রিটার্ন: +' + gain + '%\nWin Rate: ' + (Math.floor(Math.random()*15+60)) + '%');
+  }, 2000);
+}
+
+setInterval(()=>{
+  if(!botRunning) return;
+
+  const last = priceHistory[priceHistory.length-1];
+  const next = +(last + (Math.random()*200-100)).toFixed(2);
+  priceHistory.push(next);
+  priceHistory.shift();
+  const now = new Date();
+  labels.push(now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0'));
+  labels.shift();
+  priceChart.update('none');
+
+  const rsi = +(45 + Math.random()*30).toFixed(1);
+  document.getElementById('rsiVal').textContent = rsi;
+  document.getElementById('rsiFill').style.width = rsi + '%';
+  document.getElementById('rsiVal').style.color = rsi>70?'#ff4466':rsi<30?'#00ff88':'#ffcc00';
+
+  const macd = +(Math.random()*0.006-0.002).toFixed(4);
+  const sig  = +(macd - Math.random()*0.002).toFixed(4);
+  const hist = +(macd - sig).toFixed(4);
+  document.getElementById('macdVal').textContent  = (macd>=0?'+':'')+macd;
+  document.getElementById('signalVal').textContent = (sig>=0?'+':'')+sig;
+  document.getElementById('histVal').textContent   = (hist>=0?'+':'')+hist;
+  document.getElementById('macdVal').className = 'val ' + (macd>=0?'green':'red');
+
+  if(Math.random()>0.6){
+    const win = Math.random()>0.35;
+    const pl = win ? +(Math.random()*5+0.5).toFixed(2) : -(Math.random()*3+0.5).toFixed(2);
+    balance = +(balance + pl).toFixed(2);
+    todayPnl = +(todayPnl + pl).toFixed(2);
+    totalTrades++;
+    if(win) wins++;
+
+    document.getElementById('balance').textContent = '$' + balance.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('todayPnl').textContent = (todayPnl>=0?'+$':'$') + Math.abs(todayPnl).toFixed(2);
+    document.getElementById('todayPnl').className = 'stat-val ' + (todayPnl>=0?'green':'red');
+    document.getElementById('totalTrades').textContent = totalTrades;
+    document.getElementById('winRate').textContent = Math.round(wins/totalTrades*100) + '%';
+
+    const pair = pairs[Math.floor(Math.random()*pairs.length)];
+    const type = pl>0?'BUY':'SELL';
+    const now2 = new Date();
+    const t = now2.getHours().toString().padStart(2,'0')+':'+now2.getMinutes().toString().padStart(2,'0');
+    logData.unshift({ time:t, pair, type, price: prices[pair].toLocaleString(), amt:'$50', pl: (pl>=0?'+$':'$')+Math.abs(pl).toFixed(2) });
+    if(logData.length>8) logData.pop();
+    renderLog(logData);
+
+    const newSig = { pair, type: Math.random()>0.5?'BUY':'SELL', price: prices[pair].toLocaleString() };
+    signalData.unshift(newSig);
+    if(signalData.length>4) signalData.pop();
+    renderSignals(signalData);
+  }
+}, 2000);
+
+window.toggleBot = toggleBot;
+window.changeStrategy = changeStrategy;
+window.runBacktest = runBacktest;
+
+} // end initDashboard
+</script>
+</body>
+</html>
